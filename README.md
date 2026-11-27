@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Chick Wars – Online Shop
 
-## Getting Started
+Website for ordering Chick Wars card packs. Built with Next.js; Supabase, Stripe and Vercel are added in later phases.
 
-First, run the development server:
+## Run it on your computer
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install **Node.js** (the "LTS" version) from https://nodejs.org
+2. Open a terminal in this folder (`chick-wars`).
+3. Install the project's packages (only needed the first time):
+   ```bash
+   npm install
+   ```
+4. Start the site:
+   ```bash
+   npm run dev
+   ```
+5. Open http://localhost:3000 in your browser. Stop the site with `Ctrl + C` in the terminal.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things are
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | File |
+| --- | --- |
+| Logo (SVG, used on the site) | `src/components/Logo.tsx` |
+| Logo as a standalone file | `public/logo.svg` |
+| Colours (light + dark mode) | `src/app/globals.css` |
+| All text in English and Bulgarian | `src/i18n/dictionaries.ts` |
+| Sample packs (Phase 1 only) | `src/lib/sample-data.ts` |
+| Home page | `src/app/page.tsx` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Secret keys
 
-## Learn More
+Secret keys go in a file called `.env.local` (copy `.env.example` and fill it in).
+`.env.local` is listed in `.gitignore`, so it is **never** uploaded to GitHub.
 
-To learn more about Next.js, take a look at the following resources:
+## Build progress
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Phase 1 – setup, logo, theme, layout, home page (sample data)
+- [ ] Phase 2 – Supabase: accounts, database, pack images, Owner account
+- [ ] Phase 3 – Shop, pack pages, cart, stock limits, pre-orders
+- [ ] Phase 4 – Checkout: pickup / Box Now, cash / card (Stripe test mode)
+- [ ] Phase 5 – Admin panel
+- [ ] Phase 6 – GitHub, Vercel, domain

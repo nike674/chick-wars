@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by data-theme="dark" on <html> (set by the toggle). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Colour tokens (built from the logo) ----------
+   Raw logo colours:  yellow #D9B32E · orange #E07B3C · green #3F8A3A
+   Text-safe variants are darker (light mode) or lighter (dark mode)
+   so everything passes WCAG AA contrast. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #fffbf0;
+  --surface: #ffffff;
+  --surface-2: #faf3df;
+  --text: #2a2418;
+  --muted: #625844;
+  --border: #e7dcc1;
+
+  --yellow: #d9b32e;          /* backgrounds, highlights (dark text on top) */
+  --yellow-soft: #f7ecc4;
+  --orange: #e07b3c;          /* decoration */
+  --orange-text: #a84c14;     /* orange used as text */
+  --green: #2f6f2b;           /* buttons (white text on top) */
+  --green-hover: #255a22;
+  --green-text: #2f6f2b;
+  --on-green: #ffffff;
+  --danger: #b42318;
+
+  --logo-yellow: #d9b32e;
+  --logo-orange: #e07b3c;
+  --logo-orange-dark: #b85a24;
+  --logo-green: #3f8a3a;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #16140e;
+  --surface: #211e16;
+  --surface-2: #2a261c;
+  --text: #f5efdd;
+  --muted: #bdb39b;
+  --border: #3b3527;
+
+  --yellow: #e3c04a;
+  --yellow-soft: #3a3219;
+  --orange: #f08f55;
+  --orange-text: #f6a36f;
+  --green: #6dbb62;
+  --green-hover: #84c97a;
+  --green-text: #8fd184;
+  --on-green: #0f1f0d;
+  --danger: #f97066;
+
+  --logo-yellow: #e3c04a;
+  --logo-orange: #f08a4e;
+  --logo-orange-dark: #b85a24;
+  --logo-green: #5fae55;
+
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-yellow: var(--yellow);
+  --color-yellow-soft: var(--yellow-soft);
+  --color-orange: var(--orange);
+  --color-orange-text: var(--orange-text);
+  --color-green: var(--green);
+  --color-green-hover: var(--green-hover);
+  --color-green-text: var(--green-text);
+  --color-on-green: var(--on-green);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 6px;
 }

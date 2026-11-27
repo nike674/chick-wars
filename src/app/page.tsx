@@ -1,103 +1,129 @@
-import Image from "next/image";
+import Link from "next/link";
+import Logo from "@/components/Logo";
+import PackArt from "@/components/PackArt";
+import StockBar from "@/components/StockBar";
+import StatusBadge from "@/components/StatusBadge";
+import { getT } from "@/i18n/server";
+import { samplePacks, formatPrice, formatDate } from "@/lib/sample-data";
 
-export default function Home() {
+export default async function HomePage() {
+  const { t, locale } = await getT();
+
+  // Phase 1: sample data. Phase 2: loaded from Supabase.
+  const current = samplePacks.find((p) => p.status === "available");
+  const upcoming = samplePacks
+    .filter((p) => p.status === "upcoming")
+    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="mx-auto max-w-6xl px-4">
+      {/* ---------- Hero ---------- */}
+      <section className="flex flex-col items-center py-10 text-center sm:py-14">
+        <Logo className="w-64 max-w-full sm:w-80" />
+        <p className="mt-6 max-w-xl text-lg text-muted sm:text-xl">{t.home.tagline}</p>
+        <Link
+          href="/shop"
+          className="mt-6 rounded-full bg-green px-7 py-3 text-lg font-extrabold text-on-green shadow-sm transition hover:bg-green-hover"
+        >
+          {t.home.shopNow}
+        </Link>
+      </section>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      {/* ---------- Current collection ---------- */}
+      {current && (
+        <section aria-labelledby="current-title" className="mb-16">
+          <h2 id="current-title" className="mb-4 text-2xl font-black sm:text-3xl">
+            {t.home.thisMonth}
+          </h2>
+          <div className="grid gap-6 overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-8 md:grid-cols-[minmax(0,300px)_1fr] md:items-center">
+            <div className="mx-auto w-full max-w-[260px] rounded-2xl bg-yellow-soft p-4">
+              <PackArt name={current.name[locale]} color={current.color} className="w-full" />
+            </div>
+            <div>
+              <StatusBadge status={current.status} label={t.status[current.status]} />
+              <h3 className="mt-3 text-3xl font-black sm:text-4xl">{current.name[locale]}</h3>
+              <p className="mt-2 text-lg text-muted">{current.description[locale]}</p>
+              <p className="mt-4 text-3xl font-black text-green-text">{formatPrice(current.priceCents, locale)}</p>
+              <div className="mt-5 max-w-md">
+                <StockBar
+                  left={current.stockLimit - current.stockSold}
+                  total={current.stockLimit}
+                  label={t.home.left}
+                />
+              </div>
+              <Link
+                href={`/shop/${current.slug}`}
+                className="mt-6 inline-block rounded-full bg-green px-6 py-3 font-extrabold text-on-green transition hover:bg-green-hover"
+              >
+                {t.home.viewPack}
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- Upcoming ---------- */}
+      <section aria-labelledby="upcoming-title" className="mb-16">
+        <h2 id="upcoming-title" className="text-2xl font-black sm:text-3xl">
+          {t.home.upcoming}
+        </h2>
+        <p className="mb-5 mt-1 text-muted">{t.home.upcomingIntro}</p>
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {upcoming.map((pack) => {
+            const left = pack.preorderLimit - pack.preorderSold;
+            const full = left <= 0;
+            return (
+              <li key={pack.id} className="flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-sm">
+                <div className="mx-auto w-40 rounded-2xl bg-surface-2 p-3">
+                  <PackArt name={pack.name[locale]} color={pack.color} className="w-full" />
+                </div>
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <h3 className="text-xl font-black">{pack.name[locale]}</h3>
+                  <span className="font-black text-green-text">{formatPrice(pack.priceCents, locale)}</span>
+                </div>
+                <p className="mt-1 text-sm font-bold text-orange-text">
+                  {t.home.releases} {formatDate(pack.releaseDate, locale)}
+                </p>
+                <div className="mt-4">
+                  <StockBar left={Math.max(0, left)} total={pack.preorderLimit} label={t.home.preordersLeft} />
+                </div>
+                <div className="mt-auto pt-5">
+                  {full ? (
+                    <span className="block rounded-full bg-surface-2 py-3 text-center font-extrabold text-muted ring-1 ring-line">
+                      {t.home.soldOut}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/shop/${pack.slug}`}
+                      className="block rounded-full bg-yellow py-3 text-center font-extrabold text-[#2a2418] transition hover:brightness-95"
+                    >
+                      {t.home.preorder}
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* ---------- How it works ---------- */}
+      <section aria-labelledby="how-title">
+        <h2 id="how-title" className="mb-5 text-2xl font-black sm:text-3xl">
+          {t.home.howTitle}
+        </h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {t.home.how.map(([title, text], i) => (
+            <li key={title} className="rounded-3xl border border-line bg-surface-2 p-5">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-orange text-lg font-black text-white">
+                {i + 1}
+              </span>
+              <h3 className="mt-3 text-lg font-black">{title}</h3>
+              <p className="mt-1 text-muted">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
