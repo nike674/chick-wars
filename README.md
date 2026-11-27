@@ -24,7 +24,10 @@ Website for ordering Chick Wars card packs. Built with Next.js; Supabase, Stripe
 | Logo as a standalone file | `public/logo.svg` |
 | Colours (light + dark mode) | `src/app/globals.css` |
 | All text in English and Bulgarian | `src/i18n/dictionaries.ts` |
-| Sample packs (Phase 1 only) | `src/lib/sample-data.ts` |
+| Sample packs (used only when Supabase isn't connected) | `src/lib/sample-data.ts` |
+| Database setup script | `supabase/schema.sql` |
+| Make an account the Owner | `supabase/make-owner.sql` |
+| Login / sign-up page | `src/app/login/` |
 | Home page | `src/app/page.tsx` |
 
 ## Secret keys
@@ -35,8 +38,17 @@ Secret keys go in a file called `.env.local` (copy `.env.example` and fill it in
 ## Build progress
 
 - [x] Phase 1 – setup, logo, theme, layout, home page (sample data)
-- [ ] Phase 2 – Supabase: accounts, database, pack images, Owner account
+- [x] Phase 2 – Supabase: accounts, database, pack images, Owner account
 - [ ] Phase 3 – Shop, pack pages, cart, stock limits, pre-orders
 - [ ] Phase 4 – Checkout: pickup / Box Now, cash / card (Stripe test mode)
 - [ ] Phase 5 – Admin panel
 - [ ] Phase 6 – GitHub, Vercel, domain
+
+## How stock works
+
+- **Stock limit** = the total number of packs that can ever be sold for a collection (pre-orders included).
+- **Pre-order limit** = how many of those can be ordered *before* the release date.
+- Orders are created only by the database function `place_order`, which reads prices from the database
+  and reserves stock in one safe step, so two people can never buy the same last pack.
+- When the last pack is ordered, the pack switches to **Sold out** automatically.
+- When an order is **Cancelled**, its packs go back into stock automatically.

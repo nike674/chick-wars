@@ -1,4 +1,4 @@
-import type { PackStatus } from "@/lib/sample-data";
+import type { PackStatus } from "@/lib/types";
 
 const styles: Record<PackStatus, string> = {
   available: "bg-green text-on-green",

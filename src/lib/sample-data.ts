@@ -1,23 +1,6 @@
-// SAMPLE DATA for Phase 1 only.
-// In Phase 2 this is replaced by real data from the Supabase database.
-// The shape below matches the database table we will create.
-
-export type PackStatus = "upcoming" | "available" | "sold_out" | "archived";
-
-export type Pack = {
-  id: string;
-  slug: string;
-  name: { en: string; bg: string };
-  description: { en: string; bg: string };
-  priceCents: number; // price in euro cents (1250 = €12.50)
-  stockLimit: number; // how many packs can be sold
-  stockSold: number; // how many are already reserved/sold
-  preorderLimit: number; // for upcoming packs
-  preorderSold: number;
-  releaseDate: string; // YYYY-MM-DD
-  status: PackStatus;
-  color: string; // accent colour for the placeholder pack art
-};
+// SAMPLE DATA – only used when Supabase is not connected yet
+// (e.g. no .env.local file). Real data comes from the database.
+import type { Pack } from "./types";
 
 export const samplePacks: Pack[] = [
   {
@@ -30,12 +13,13 @@ export const samplePacks: Pack[] = [
     },
     priceCents: 1000,
     stockLimit: 150,
-    stockSold: 150,
+    stockReserved: 150,
     preorderLimit: 0,
-    preorderSold: 0,
+    preorderReserved: 0,
     releaseDate: "2026-10-01",
     status: "archived",
     color: "#c9a227",
+    images: [],
   },
   {
     id: "2",
@@ -47,12 +31,13 @@ export const samplePacks: Pack[] = [
     },
     priceCents: 1250,
     stockLimit: 200,
-    stockSold: 163,
+    stockReserved: 163,
     preorderLimit: 0,
-    preorderSold: 0,
+    preorderReserved: 0,
     releaseDate: "2026-11-01",
     status: "available",
     color: "#3f8a3a",
+    images: [],
   },
   {
     id: "3",
@@ -64,12 +49,13 @@ export const samplePacks: Pack[] = [
     },
     priceCents: 1250,
     stockLimit: 200,
-    stockSold: 0,
+    stockReserved: 52,
     preorderLimit: 80,
-    preorderSold: 52,
+    preorderReserved: 52,
     releaseDate: "2026-12-01",
     status: "upcoming",
     color: "#3b82c4",
+    images: [],
   },
   {
     id: "4",
@@ -81,26 +67,12 @@ export const samplePacks: Pack[] = [
     },
     priceCents: 1500,
     stockLimit: 150,
-    stockSold: 0,
+    stockReserved: 50,
     preorderLimit: 50,
-    preorderSold: 50,
+    preorderReserved: 50,
     releaseDate: "2027-01-01",
     status: "upcoming",
     color: "#e07b3c",
+    images: [],
   },
 ];
-
-export function formatPrice(cents: number, locale: "en" | "bg") {
-  return new Intl.NumberFormat(locale === "bg" ? "bg-BG" : "en-IE", {
-    style: "currency",
-    currency: "EUR",
-  }).format(cents / 100);
-}
-
-export function formatDate(date: string, locale: "en" | "bg") {
-  return new Intl.DateTimeFormat(locale === "bg" ? "bg-BG" : "en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(date + "T00:00:00"));
-}

@@ -5,14 +5,20 @@ import LangSwitch from "./LangSwitch";
 import MobileMenu from "./MobileMenu";
 import NavLinks from "./NavLinks";
 import { getT } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth";
 
 export default async function Header() {
   const { t, locale } = await getT();
+  const user = await getCurrentUser();
   const items = [
     { href: "/", label: t.nav.home },
     { href: "/shop", label: t.nav.shop },
     { href: "/orders", label: t.nav.orders },
+    ...(user?.isAdmin ? [{ href: "/admin", label: t.nav.admin }] : []),
   ];
+  const accountLink = user
+    ? { href: "/account", label: t.nav.account }
+    : { href: "/login", label: t.nav.login };
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur">
@@ -41,12 +47,16 @@ export default async function Header() {
             </svg>
           </Link>
           <Link
-            href="/login"
-            className="hidden rounded-full bg-green px-4 py-2 font-bold text-on-green transition hover:bg-green-hover sm:inline-block"
+            href={accountLink.href}
+            className={`hidden rounded-full px-4 py-2 font-bold transition sm:inline-block ${
+              user
+                ? "border border-line bg-surface text-text hover:bg-surface-2"
+                : "bg-green text-on-green hover:bg-green-hover"
+            }`}
           >
-            {t.nav.login}
+            {accountLink.label}
           </Link>
-          <MobileMenu items={[...items, { href: "/login", label: t.nav.login }]} label={t.nav.menu} />
+          <MobileMenu items={[...items, accountLink]} label={t.nav.menu} />
         </div>
       </div>
     </header>

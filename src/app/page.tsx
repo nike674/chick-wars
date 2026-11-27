@@ -1,17 +1,20 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import PackArt from "@/components/PackArt";
 import StockBar from "@/components/StockBar";
 import StatusBadge from "@/components/StatusBadge";
 import { getT } from "@/i18n/server";
-import { samplePacks, formatPrice, formatDate } from "@/lib/sample-data";
+import PackImage from "@/components/PackImage";
+import { getPacks } from "@/lib/packs";
+import { formatPrice, formatDate } from "@/lib/format";
 
 export default async function HomePage() {
   const { t, locale } = await getT();
 
-  // Phase 1: sample data. Phase 2: loaded from Supabase.
-  const current = samplePacks.find((p) => p.status === "available");
-  const upcoming = samplePacks
+  const packs = await getPacks();
+  // "This month": the newest pack that is on sale (or the newest sold-out one).
+  const current =
+    packs.find((p) => p.status === "available") ?? packs.find((p) => p.status === "sold_out");
+  const upcoming = packs
     .filter((p) => p.status === "upcoming")
     .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
 
@@ -37,7 +40,7 @@ export default async function HomePage() {
           </h2>
           <div className="grid gap-6 overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-8 md:grid-cols-[minmax(0,300px)_1fr] md:items-center">
             <div className="mx-auto w-full max-w-[260px] rounded-2xl bg-yellow-soft p-4">
-              <PackArt name={current.name[locale]} color={current.color} className="w-full" />
+              <PackImage pack={current} locale={locale} sizes="260px" priority />
             </div>
             <div>
               <StatusBadge status={current.status} label={t.status[current.status]} />
@@ -46,7 +49,7 @@ export default async function HomePage() {
               <p className="mt-4 text-3xl font-black text-green-text">{formatPrice(current.priceCents, locale)}</p>
               <div className="mt-5 max-w-md">
                 <StockBar
-                  left={current.stockLimit - current.stockSold}
+                  left={Math.max(0, current.stockLimit - current.stockReserved)}
                   total={current.stockLimit}
                   label={t.home.left}
                 />
@@ -69,13 +72,17 @@ export default async function HomePage() {
         </h2>
         <p className="mb-5 mt-1 text-muted">{t.home.upcomingIntro}</p>
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {upcoming.length === 0 && <li className="text-muted">—</li>}
           {upcoming.map((pack) => {
-            const left = pack.preorderLimit - pack.preorderSold;
+            const left = Math.min(
+              pack.preorderLimit - pack.preorderReserved,
+              pack.stockLimit - pack.stockReserved,
+            );
             const full = left <= 0;
             return (
               <li key={pack.id} className="flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-sm">
                 <div className="mx-auto w-40 rounded-2xl bg-surface-2 p-3">
-                  <PackArt name={pack.name[locale]} color={pack.color} className="w-full" />
+                  <PackImage pack={pack} locale={locale} sizes="160px" />
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-2">
                   <h3 className="text-xl font-black">{pack.name[locale]}</h3>
