@@ -20,5 +20,9 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error;
   }
 
-  return NextResponse.redirect(ok ? `${origin}${next}` : `${origin}/login?error=linkExpired`);
+  if (ok) return NextResponse.redirect(`${origin}${next}`);
+
+  // A "code" link opened in a different browser can't log you in here, but
+  // Supabase has already confirmed the email by this point – so just log in.
+  return NextResponse.redirect(`${origin}/login?error=${code ? "confirmedLogin" : "linkExpired"}`);
 }

@@ -198,6 +198,7 @@ const en = {
       generic: "Something went wrong. Please try again.",
       notConfigured: "Accounts are not connected yet (Supabase keys missing).",
       linkExpired: "This confirmation link is invalid or has expired. Please log in or sign up again.",
+      confirmedLogin: "Your email is confirmed. Please log in with your email and password.",
     },
   },
   account: {
@@ -429,6 +430,7 @@ const bg: Dict = {
       generic: "Нещо се обърка. Моля, опитайте отново.",
       notConfigured: "Профилите още не са свързани (липсват ключовете за Supabase).",
       linkExpired: "Линкът за потвърждение е невалиден или е изтекъл. Влезте или се регистрирайте отново.",
+      confirmedLogin: "Имейлът ви е потвърден. Моля, влезте с имейла и паролата си.",
     },
   },
   account: {

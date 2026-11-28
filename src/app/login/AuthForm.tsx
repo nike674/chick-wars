@@ -75,7 +75,14 @@ export default function AuthForm({ t, next, initialError }: Props) {
         </label>
 
         {errorText && (
-          <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 font-bold text-danger">
+          <p
+            role="alert"
+            className={`rounded-xl border px-4 py-3 font-bold ${
+              state.error === "confirmedLogin"
+                ? "border-green/40 bg-green/10 text-green-text"
+                : "border-danger/40 bg-danger/10 text-danger"
+            }`}
+          >
             {errorText}
           </p>
         )}
