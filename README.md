@@ -39,7 +39,7 @@ Secret keys go in a file called `.env.local` (copy `.env.example` and fill it in
 
 - [x] Phase 1 – setup, logo, theme, layout, home page (sample data)
 - [x] Phase 2 – Supabase: accounts, database, pack images, Owner account
-- [ ] Phase 3 – Shop, pack pages, cart, stock limits, pre-orders
+- [x] Phase 3 – Shop, pack pages, cart, stock limits, pre-orders
 - [ ] Phase 4 – Checkout: pickup / Box Now, cash / card (Stripe test mode)
 - [ ] Phase 5 – Admin panel
 - [ ] Phase 6 – GitHub, Vercel, domain

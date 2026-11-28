@@ -6,6 +6,7 @@ import { getT } from "@/i18n/server";
 import PackImage from "@/components/PackImage";
 import { getPacks } from "@/lib/packs";
 import { formatPrice, formatDate } from "@/lib/format";
+import { displayStatus, orderableLeft } from "@/lib/stock";
 
 export default async function HomePage() {
   const { t, locale } = await getT();
@@ -13,7 +14,7 @@ export default async function HomePage() {
   const packs = await getPacks();
   // "This month": the newest pack that is on sale (or the newest sold-out one).
   const current =
-    packs.find((p) => p.status === "available") ?? packs.find((p) => p.status === "sold_out");
+    packs.find((p) => displayStatus(p) === "available") ?? packs.find((p) => displayStatus(p) === "sold_out");
   const upcoming = packs
     .filter((p) => p.status === "upcoming")
     .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
@@ -43,7 +44,7 @@ export default async function HomePage() {
               <PackImage pack={current} locale={locale} sizes="260px" priority />
             </div>
             <div>
-              <StatusBadge status={current.status} label={t.status[current.status]} />
+              <StatusBadge status={displayStatus(current)} label={t.status[displayStatus(current)]} />
               <h3 className="mt-3 text-3xl font-black sm:text-4xl">{current.name[locale]}</h3>
               <p className="mt-2 text-lg text-muted">{current.description[locale]}</p>
               <p className="mt-4 text-3xl font-black text-green-text">{formatPrice(current.priceCents, locale)}</p>
@@ -74,10 +75,7 @@ export default async function HomePage() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {upcoming.length === 0 && <li className="text-muted">—</li>}
           {upcoming.map((pack) => {
-            const left = Math.min(
-              pack.preorderLimit - pack.preorderReserved,
-              pack.stockLimit - pack.stockReserved,
-            );
+            const left = orderableLeft(pack);
             const full = left <= 0;
             return (
               <li key={pack.id} className="flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-sm">
