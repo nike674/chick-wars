@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AutoRefresh from "./AutoRefresh";
-import { payNow } from "./actions";
+import { cancelMyOrder, payNow } from "./actions";
+import CancelButton from "./CancelButton";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Order" };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ placed?: string; paid?: string; payment?: string }>;
+  searchParams: Promise<{ placed?: string; paid?: string; payment?: string; cancel?: string }>;
 };
 
 export default async function OrderPage({ params, searchParams }: Props) {
@@ -28,7 +29,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const justPaid = sp.paid === "1";
 
   let banner: { text: string; tone: "good" | "info" | "warn" } | null = null;
-  if (justPaid && order.status === "paid") banner = { text: t.orders.paidThanks, tone: "good" };
+  if (sp.cancel === "done" && order.status === "cancelled") banner = { text: t.orders.cancelledMsg, tone: "info" };
+  else if (sp.cancel === "failed") banner = { text: t.orders.cancelFailed, tone: "warn" };
+  else if (justPaid && order.status === "paid") banner = { text: t.orders.paidThanks, tone: "good" };
   else if (justPaid && awaitingCard) banner = { text: t.orders.confirming, tone: "info" };
   else if (sp.placed === "1") banner = { text: t.orders.thanks, tone: "good" };
   else if ((sp.payment === "cancelled" || sp.payment === "error") && awaitingCard) banner = { text: t.orders.payCancelled, tone: "warn" };
@@ -132,6 +135,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
               {t.orders.payNow} · {formatPrice(order.totalCents, locale)}
             </button>
           </form>
+        )}
+
+        {/* Customers can cancel while the order is unpaid */}
+        {order.status === "pending_payment" && (
+          <form action={cancelMyOrder} className="mt-6 border-t border-line pt-6">
+            <input type="hidden" name="order_id" value={order.id} />
+            <CancelButton label={t.orders.cancel} confirmText={t.orders.cancelConfirm} pendingLabel={t.orders.cancelling} />
+          </form>
+        )}
+        {["paid", "ready", "sent"].includes(order.status) && (
+          <p className="mt-6 border-t border-line pt-6 text-sm text-muted">{t.orders.cancelPaidNote}</p>
         )}
       </div>
     </div>
