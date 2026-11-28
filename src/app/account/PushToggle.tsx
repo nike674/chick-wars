@@ -96,8 +96,9 @@ export default function PushToggle({ t, locale }: { t: Dict["account"]["push"]; 
 
   async function test() {
     setBusy(true);
-    const res = await sendTestPush().catch(() => ({ ok: false as const }));
+    const res = await sendTestPush().catch(() => ({ ok: false, text: "" }));
     setMessage(res.ok ? t.testSent : t.failed);
+    setDetail(res.text || null);
     setBusy(false);
   }
 
@@ -142,6 +143,9 @@ export default function PushToggle({ t, locale }: { t: Dict["account"]["push"]; 
           <p role="status" className="mt-3 font-bold">
             {message}
           </p>
+        )}
+        {detail && state === "on" && (
+          <p className="mt-1 break-words font-mono text-xs text-muted">{detail}</p>
         )}
       </div>
 

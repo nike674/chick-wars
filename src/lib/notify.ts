@@ -12,6 +12,11 @@ type Sub = { id: string; endpoint: string; p256dh: string; auth: string; locale:
 // ---------------------------------------------------------------------------
 let cachedKeys: { publicKey: string; privateKey: string } | null = null;
 
+// "Who is sending" – push services (especially Apple) want a real https address or email.
+const SUBJECT = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "https://chick-wars.vercel.app";
+
 export async function getVapidKeys() {
   if (cachedKeys) return cachedKeys;
   const admin = createAdminClient();
@@ -103,8 +108,14 @@ export function buildMessage(kind: NotifyKind, o: OrderInfo, locale: "en" | "bg"
 // ---------------------------------------------------------------------------
 // Sending
 // ---------------------------------------------------------------------------
-async function sendTo(subs: Sub[], build: (locale: "en" | "bg") => { title: string; body: string; url: string; tag?: string }) {
-  if (subs.length === 0) return;
+export type SendReport = { devices: number; sent: number; failed: string[] };
+
+async function sendTo(
+  subs: Sub[],
+  build: (locale: "en" | "bg") => { title: string; body: string; url: string; tag?: string },
+): Promise<SendReport> {
+  const report: SendReport = { devices: subs.length, sent: 0, failed: [] };
+  if (subs.length === 0) return report;
   const keys = await getVapidKeys();
   const admin = createAdminClient();
   const gone: string[] = [];
@@ -118,18 +129,28 @@ async function sendTo(subs: Sub[], build: (locale: "en" | "bg") => { title: stri
           {
             TTL: 60 * 60 * 24,
             urgency: "high",
-            vapidDetails: { subject: "mailto:noreply@chickwars.invalid", publicKey: keys.publicKey, privateKey: keys.privateKey },
+            vapidDetails: { subject: SUBJECT, publicKey: keys.publicKey, privateKey: keys.privateKey },
           },
         );
+        report.sent++;
       } catch (e) {
-        const status = (e as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) gone.push(s.id); // phone unsubscribed / app removed
-        else console.error("Push failed:", status, (e as Error).message);
+        const err = e as { statusCode?: number; body?: string; message?: string };
+        const host = (() => {
+          try {
+            return new URL(s.endpoint).host;
+          } catch {
+            return "?";
+          }
+        })();
+        report.failed.push(`${host}: ${err.statusCode ?? ""} ${(err.body || err.message || "").slice(0, 120)}`.trim());
+        if (err.statusCode === 404 || err.statusCode === 410) gone.push(s.id); // phone unsubscribed / app removed
+        console.error("Push failed:", host, err.statusCode, err.body || err.message);
       }
     }),
   );
 
   if (gone.length) await admin.from("push_subscriptions").delete().in("id", gone);
+  return report;
 }
 
 /** Notify every admin and the Owner about an order. Never throws. */
@@ -144,7 +165,10 @@ export async function notifyAdmins(kind: NotifyKind, orderId: string) {
       )
       .eq("id", orderId)
       .maybeSingle();
-    if (!order) return;
+    if (!order) {
+      console.error("notifyAdmins: order not found", orderId);
+      return;
+    }
 
     const { data: subs, error } = await admin
       .from("push_subscriptions")
@@ -153,21 +177,22 @@ export async function notifyAdmins(kind: NotifyKind, orderId: string) {
     if (error) throw new Error(error.message);
 
     const o = order as unknown as OrderInfo;
-    await sendTo((subs ?? []) as unknown as Sub[], (locale) => ({
+    const report = await sendTo((subs ?? []) as unknown as Sub[], (locale) => ({
       ...buildMessage(kind, o, locale),
       url: "/admin",
       tag: `order-${o.id}-${kind}`,
     }));
+    console.log(`notifyAdmins(${kind}, #${o.order_number}):`, JSON.stringify(report));
   } catch (e) {
     console.error("notifyAdmins failed:", e);
   }
 }
 
 /** A test message to one person's devices (from the "Send test" button). */
-export async function notifyUserTest(userId: string) {
+export async function notifyUserTest(userId: string): Promise<SendReport> {
   const admin = createAdminClient();
   const { data } = await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth, locale").eq("user_id", userId);
-  await sendTo((data ?? []) as Sub[], (locale) => ({
+  return sendTo((data ?? []) as Sub[], (locale) => ({
     title: locale === "bg" ? "🐣 Chick Wars" : "🐣 Chick Wars",
     body: locale === "bg" ? "Известията работят! Ще получавате съобщение за всяка поръчка." : "Notifications work! You'll get a message for every order.",
     url: "/account",

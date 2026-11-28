@@ -63,15 +63,16 @@ export async function removePushSubscription(endpoint: string): Promise<Result> 
   return { ok: true };
 }
 
-export async function sendTestPush(): Promise<Result> {
+export async function sendTestPush(): Promise<{ ok: boolean; text: string }> {
   const user = await requireAdmin();
-  if (!user) return { ok: false, error: "notAdmin" };
-  if (!hasAdminKey) return { ok: false, error: "notConfigured" };
+  if (!user) return { ok: false, text: "Not an admin" };
+  if (!hasAdminKey) return { ok: false, text: "SUPABASE_SECRET_KEY missing" };
   try {
-    await notifyUserTest(user.id);
-    return { ok: true };
+    const r = await notifyUserTest(user.id);
+    const text = `Devices: ${r.devices} · sent: ${r.sent}${r.failed.length ? ` · failed: ${r.failed.join(" | ")}` : ""}`;
+    return { ok: r.sent > 0 && r.failed.length === 0, text };
   } catch (e) {
     console.error("sendTestPush:", e);
-    return { ok: false, error: "failed" };
+    return { ok: false, text: (e as Error).message.slice(0, 200) };
   }
 }
