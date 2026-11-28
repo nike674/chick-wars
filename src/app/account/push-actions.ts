@@ -11,14 +11,19 @@ async function requireAdmin() {
   return user?.isAdmin ? user : null;
 }
 
-/** Public key the phone needs to subscribe. null = server not set up yet. */
-export async function getPushPublicKey(): Promise<string | null> {
-  if (!(await requireAdmin()) || !hasAdminKey) return null;
+/**
+ * Public key the phone needs to subscribe.
+ * "missingKey" = SUPABASE_SECRET_KEY isn't in Vercel (or no redeploy since adding it).
+ * "badKey"     = the key is there but the database refused it (wrong key, or table missing).
+ */
+export async function getPushPublicKey(): Promise<{ key: string } | { error: "notAdmin" | "missingKey" | "badKey"; detail?: string }> {
+  if (!(await requireAdmin())) return { error: "notAdmin" };
+  if (!hasAdminKey) return { error: "missingKey" };
   try {
-    return (await getVapidKeys()).publicKey;
+    return { key: (await getVapidKeys()).publicKey };
   } catch (e) {
     console.error("getPushPublicKey:", e);
-    return null;
+    return { error: "badKey", detail: (e as Error).message.slice(0, 200) };
   }
 }
 

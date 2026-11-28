@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getPushPublicKey, removePushSubscription, savePushSubscription, sendTestPush } from "./push-actions";
 import type { Dict, Locale } from "@/i18n/dictionaries";
 
-type State = "loading" | "unsupported" | "iphone" | "blocked" | "off" | "on" | "notConfigured";
+type State = "loading" | "unsupported" | "iphone" | "blocked" | "off" | "on" | "notConfigured" | "badKey";
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -24,6 +24,7 @@ export default function PushToggle({ t, locale }: { t: Dict["account"]["push"]; 
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -40,8 +41,16 @@ export default function PushToggle({ t, locale }: { t: Dict["account"]["push"]; 
     setBusy(true);
     setMessage(null);
     try {
-      const key = await getPushPublicKey();
-      if (!key) return setState("notConfigured");
+      const res0 = await getPushPublicKey();
+      if ("error" in res0) {
+        if (res0.error === "badKey") {
+          setDetail(res0.detail ?? null);
+          return setState("badKey");
+        }
+        if (res0.error === "missingKey") return setState("notConfigured");
+        return setMessage(t.failed);
+      }
+      const key = res0.key;
 
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return setState(permission === "denied" ? "blocked" : "off");
@@ -104,6 +113,12 @@ export default function PushToggle({ t, locale }: { t: Dict["account"]["push"]; 
         {state === "unsupported" && <p className="font-bold">{t.unsupported}</p>}
         {state === "blocked" && <p className="font-bold text-danger">{t.blocked}</p>}
         {state === "notConfigured" && <p className="font-bold text-orange-text">{t.notConfigured}</p>}
+        {state === "badKey" && (
+          <p className="font-bold text-orange-text">
+            {t.badKey}
+            {detail && <span className="mt-1 block break-words font-mono text-xs font-normal text-muted">{detail}</span>}
+          </p>
+        )}
 
         {state === "off" && (
           <button type="button" onClick={turnOn} disabled={busy} className={`${btn} bg-green text-on-green hover:bg-green-hover`}>
