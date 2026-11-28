@@ -2,7 +2,7 @@
 
 import { getCurrentUser } from "@/lib/auth";
 import { getVapidKeys, notifyUserTest } from "@/lib/notify";
-import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
+import { adminKeyKind, createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
 
 type Result = { ok: true } | { ok: false; error: "notAdmin" | "notConfigured" | "invalid" | "failed" };
 
@@ -23,7 +23,7 @@ export async function getPushPublicKey(): Promise<{ key: string } | { error: "no
     return { key: (await getVapidKeys()).publicKey };
   } catch (e) {
     console.error("getPushPublicKey:", e);
-    return { error: "badKey", detail: (e as Error).message.slice(0, 200) };
+    return { error: "badKey", detail: `Key: ${adminKeyKind()} · Database said: ${(e as Error).message.slice(0, 200)}` };
   }
 }
 
