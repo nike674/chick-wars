@@ -22,11 +22,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("full_name, role, profile_tags(tags(name, color))")
     .eq("id", user.id)
     .maybeSingle();
+  if (error) console.error("Could not load profile:", error.message);
 
   const role = (profile?.role ?? "customer") as Role;
   const tags =

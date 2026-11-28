@@ -2,6 +2,7 @@
 --  CHICK WARS – database setup
 --  Paste this whole file into Supabase → SQL Editor → New query → Run.
 --  It is safe to run only ONCE on a new project.
+--  Afterwards also run 02-grants.sql (gives the website access to the tables).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
