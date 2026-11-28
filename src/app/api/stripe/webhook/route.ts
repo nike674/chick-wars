@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { getStripe, hasStripe } from "@/lib/stripe";
+import { notifyAdmins } from "@/lib/notify";
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
 
 // Stripe calls this address to tell us about payments.
@@ -52,11 +53,17 @@ export async function POST(request: NextRequest) {
         break;
       }
       if (order.status === "pending_payment") {
-        const { error } = await admin.from("orders").update({ status: "paid" }).eq("id", orderId).eq("status", "pending_payment");
+        const { data: updated, error } = await admin
+          .from("orders")
+          .update({ status: "paid" })
+          .eq("id", orderId)
+          .eq("status", "pending_payment")
+          .select("id");
         if (error) {
           console.error("Webhook: could not mark paid", error.message);
           return NextResponse.json({ error: "DB error" }, { status: 500 }); // Stripe will retry
         }
+        if (updated?.length) after(() => notifyAdmins("paid", orderId));
       } else if (order.status === "cancelled") {
         // Paid after the order was cancelled: needs a refund by hand.
         console.error(`Webhook: order ${orderId} was paid but is cancelled – refund it in Stripe.`);
@@ -71,12 +78,14 @@ export async function POST(request: NextRequest) {
       const session = event.data.object;
       const orderId = session.metadata?.order_id;
       if (!orderId) break;
-      await admin
+      const { data: cancelled } = await admin
         .from("orders")
         .update({ status: "cancelled" })
         .eq("id", orderId)
         .eq("stripe_session_id", session.id)
-        .eq("status", "pending_payment");
+        .eq("status", "pending_payment")
+        .select("id");
+      if (cancelled?.length) after(() => notifyAdmins("cancelled", orderId));
       break;
     }
   }

@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { RoleBadge, TagBadge } from "@/components/RoleBadge";
+import PushToggle from "./PushToggle";
 
 export const metadata: Metadata = { title: "My account" };
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account");
-  const { t } = await getT();
+  const { t, locale } = await getT();
 
   return (
     <div className="mx-auto max-w-lg px-4 py-10 sm:py-16">
@@ -57,6 +58,9 @@ export default async function AccountPage() {
             </button>
           </form>
         </div>
+
+        {/* Order notifications: admins and the Owner only */}
+        {user.isAdmin && <PushToggle t={t.account.push} locale={locale} />}
       </div>
     </div>
   );

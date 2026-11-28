@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { notifyAdmins } from "@/lib/notify";
 import { cancelUnpaidOrder, createCheckoutSession } from "@/lib/payments";
 import { hasStripe } from "@/lib/stripe";
 import { hasAdminKey } from "@/lib/supabase/admin";
@@ -80,11 +82,15 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   await supabase.from("profiles").update({ full_name: name, phone }).eq("id", user.id);
 
   const orderId = (order as { id: string }).id;
-  if (paymentMethod === "cash") return { ok: true, redirectTo: `/orders/${orderId}?placed=1` };
+  if (paymentMethod === "cash") {
+    after(() => notifyAdmins("new", orderId)); // runs after the customer gets their answer
+    return { ok: true, redirectTo: `/orders/${orderId}?placed=1` };
+  }
 
   // --- Card: send the customer to Stripe ---
   try {
     const url = await createCheckoutSession(orderId, user.email, input.locale);
+    after(() => notifyAdmins("new", orderId));
     return { ok: true, redirectTo: url };
   } catch (e) {
     console.error("Stripe checkout failed:", e);
