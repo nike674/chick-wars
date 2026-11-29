@@ -7,47 +7,41 @@ import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Both actions use the admin's own login: the database (RLS) also checks
-// that only admins can change orders.
+/**
+ * Changes an order's status through the database function admin_set_order_status,
+ * which checks you're an admin and explains any problem.
+ */
+async function setStatus(formData: FormData, status: string, ok: string, note?: string) {
+  const me = await getCurrentUser();
+  const id = String(formData.get("order_id") ?? "");
+  if (!me?.isAdmin) redirect("/admin?error=" + encodeURIComponent("Only admins can do this."));
+  if (!UUID.test(id)) redirect("/admin?error=" + encodeURIComponent("Invalid order."));
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_order_status", {
+    p_order_id: id,
+    p_status: status,
+    p_expected: "awaiting_approval",
+    p_note: note ?? null,
+  });
+  if (error) {
+    console.error("admin_set_order_status:", error.message);
+    const msg = error.message.includes("Could not find the function")
+      ? "The database is missing the admin function – run supabase/07-admin-order-status.sql in the Supabase SQL Editor."
+      : error.message;
+    redirect("/admin?error=" + encodeURIComponent(msg.slice(0, 300)));
+  }
+  revalidatePath("/admin");
+  redirect(`/admin?ok=${ok}`);
+}
 
 /** Approve → the order moves on to "pending payment". */
 export async function approveOrder(formData: FormData) {
-  const me = await getCurrentUser();
-  const id = String(formData.get("order_id") ?? "");
-  if (!me?.isAdmin || !UUID.test(id)) return;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("orders")
-    .update({ status: "pending_payment" })
-    .eq("id", id)
-    .eq("status", "awaiting_approval")
-    .select("id");
-  if (error) {
-    console.error("approveOrder:", error.message);
-    redirect(`/admin?error=${encodeURIComponent(error.message.slice(0, 200))}`);
-  }
-  if (!data?.length) redirect(`/admin?error=${encodeURIComponent("No order was changed (0 rows). Is your account an admin, and is the order still waiting?")}`);
-  revalidatePath("/admin");
-  redirect("/admin?ok=approved");
+  await setStatus(formData, "pending_payment", "approved");
 }
 
 /** Reject → the order is cancelled and its packs go back on sale. */
 export async function rejectOrder(formData: FormData) {
   const me = await getCurrentUser();
-  const id = String(formData.get("order_id") ?? "");
-  if (!me?.isAdmin || !UUID.test(id)) return;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("orders")
-    .update({ status: "cancelled", admin_note: `Rejected by ${me.email}` })
-    .eq("id", id)
-    .eq("status", "awaiting_approval")
-    .select("id");
-  if (error) {
-    console.error("rejectOrder:", error.message);
-    redirect(`/admin?error=${encodeURIComponent(error.message.slice(0, 200))}`);
-  }
-  if (!data?.length) redirect(`/admin?error=${encodeURIComponent("No order was changed (0 rows).")}`);
-  revalidatePath("/admin");
-  redirect("/admin?ok=rejected");
+  await setStatus(formData, "cancelled", "rejected", `Rejected by ${me?.email ?? "admin"}`);
 }
