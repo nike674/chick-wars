@@ -25,7 +25,8 @@ type PendingOrder = {
 };
 
 // Checked on the server: non-admins get a "not found" page.
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+  const sp = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/admin");
   if (!user.isAdmin) notFound();
@@ -44,6 +45,17 @@ export default async function AdminPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
       <h1 className="text-3xl font-black sm:text-4xl">{t.admin.title}</h1>
+
+      {sp.error && (
+        <p role="alert" className="mt-4 break-words rounded-2xl border border-danger/40 bg-danger/10 px-5 py-4 font-bold text-danger">
+          ⚠️ {sp.error}
+        </p>
+      )}
+      {sp.ok && !sp.error && (
+        <p role="status" className="mt-4 rounded-2xl border border-green/40 bg-green/10 px-5 py-4 font-bold text-green-text">
+          ✓ {sp.ok === "approved" ? t.admin.approvedMsg : t.admin.rejectedMsg}
+        </p>
+      )}
 
       <section className="mt-8" aria-labelledby="pending-title">
         <h2 id="pending-title" className="text-2xl font-black">
