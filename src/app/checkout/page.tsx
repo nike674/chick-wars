@@ -15,6 +15,17 @@ export default async function CheckoutPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/checkout");
 
+  if (!user.approved) {
+    const { t } = await getT();
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-yellow-soft text-3xl">⏳</div>
+        <h1 className="text-3xl font-black">{t.account.pendingTitle}</h1>
+        <p className="mt-3 text-muted">{t.account.pendingText}</p>
+      </div>
+    );
+  }
+
   const supabase = await createClient();
   const [{ t, locale }, people, settings, { data: profile }] = await Promise.all([
     getT(),

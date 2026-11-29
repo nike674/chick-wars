@@ -28,6 +28,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "login" };
+  if (!user.approved) return { ok: false, error: "approval" };
 
   // --- Check the form (the database checks again) ---
   const deliveryType = input.deliveryType === "boxnow" ? "boxnow" : "pickup";
@@ -74,6 +75,7 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
     if (msg.includes("choose who")) return { ok: false, error: "person" };
     if (msg.includes("paid by card")) return { ok: false, error: "boxnowCard" };
     if (msg.includes("logged in")) return { ok: false, error: "login" };
+    if (msg.includes("waiting for approval")) return { ok: false, error: "approval" };
     console.error("place_order failed:", msg);
     return { ok: false, error: "generic" };
   }

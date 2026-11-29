@@ -17,6 +17,12 @@ export default async function AccountPage() {
     <div className="mx-auto max-w-lg px-4 py-10 sm:py-16">
       <div className="rounded-3xl border border-line bg-surface p-6 shadow-sm sm:p-8">
         <h1 className="text-3xl font-black">{t.account.title}</h1>
+        {!user.approved && (
+          <div role="status" className="mt-4 rounded-2xl border border-line bg-yellow-soft p-4">
+            <p className="font-black">⏳ {t.account.pendingTitle}</p>
+            <p className="mt-1 text-sm">{t.account.pendingText}</p>
+          </div>
+        )}
         <dl className="mt-6 space-y-4">
           <div>
             <dt className="text-sm font-bold text-muted">{t.account.email}</dt>
@@ -26,6 +32,12 @@ export default async function AccountPage() {
             <div>
               <dt className="text-sm font-bold text-muted">{t.account.name}</dt>
               <dd className="text-lg font-bold">{user.fullName}</dd>
+            </div>
+          )}
+          {user.schoolClass && (
+            <div>
+              <dt className="text-sm font-bold text-muted">{t.account.schoolClass}</dt>
+              <dd className="text-lg font-bold">{user.schoolClass}</dd>
             </div>
           )}
           <div>

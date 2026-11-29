@@ -188,6 +188,34 @@ export async function notifyAdmins(kind: NotifyKind, orderId: string) {
   }
 }
 
+/** Tell admins a new account is waiting for approval. Never throws. */
+export async function notifyAdminsSignup(userId: string) {
+  if (!hasAdminKey) return;
+  try {
+    const admin = createAdminClient();
+    const { data: p } = await admin.from("profiles").select("email, full_name, school_class").eq("id", userId).maybeSingle();
+    if (!p) return;
+    const { data: subs } = await admin
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth, locale, profiles!inner(role)")
+      .in("profiles.role", ["admin", "owner"]);
+    const who = p.full_name || p.email;
+    const cls = p.school_class ? ` (${p.school_class})` : "";
+    const report = await sendTo((subs ?? []) as unknown as Sub[], (locale) => ({
+      title: locale === "bg" ? "👋 Нова регистрация" : "👋 New sign-up",
+      body:
+        locale === "bg"
+          ? `${who}${cls} чака одобрение. Одобрете само ако го/я познавате.`
+          : `${who}${cls} is waiting for approval. Only approve if you know them.`,
+      url: "/admin",
+      tag: `signup-${userId}`,
+    }));
+    console.log("notifyAdminsSignup:", JSON.stringify(report));
+  } catch (e) {
+    console.error("notifyAdminsSignup failed:", e);
+  }
+}
+
 /** A test message to one person's devices (from the "Send test" button). */
 export async function notifyUserTest(userId: string): Promise<SendReport> {
   const admin = createAdminClient();

@@ -52,10 +52,17 @@ export default function AuthForm({ t, next, initialError }: Props) {
       <form action={mode === "login" ? loginAction : signupAction} className="space-y-4" key={mode}>
         <input type="hidden" name="next" value={next} />
         {mode === "signup" && (
-          <label className="block">
-            <span className="font-bold">{t.fullName}</span>
-            <input name="full_name" autoComplete="name" className={input} maxLength={100} />
-          </label>
+          <>
+            <label className="block">
+              <span className="font-bold">{t.fullName}</span>
+              <input name="full_name" required autoComplete="name" className={input} maxLength={100} />
+            </label>
+            <label className="block">
+              <span className="font-bold">{t.schoolClass}</span>
+              <input name="school_class" required className={input} maxLength={50} placeholder="7B" />
+              <span className="mt-1 block text-sm text-muted">{t.schoolClassHint}</span>
+            </label>
+          </>
         )}
         <label className="block">
           <span className="font-bold">{t.email}</span>
