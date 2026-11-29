@@ -2,6 +2,7 @@ import type { Order } from "@/lib/orders";
 import { statusKey } from "@/lib/orders";
 
 const styles: Record<string, string> = {
+  awaiting_approval: "bg-surface-2 text-text ring-2 ring-yellow",
   pending_cash: "bg-yellow text-[#2a2418]",
   pending_card: "bg-yellow text-[#2a2418]",
   paid: "bg-green text-on-green",

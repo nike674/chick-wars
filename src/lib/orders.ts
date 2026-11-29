@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "./supabase/server";
 import { hasSupabase } from "./supabase/env";
 
-export type OrderStatus = "pending_payment" | "paid" | "ready" | "sent" | "completed" | "cancelled";
+export type OrderStatus = "awaiting_approval" | "pending_payment" | "paid" | "ready" | "sent" | "completed" | "cancelled";
 
 export type Order = {
   id: string;

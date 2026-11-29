@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { approveUser, rejectUser } from "./actions";
+import { approveOrder, rejectOrder } from "./actions";
 import RejectButton from "./RejectButton";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Admin" };
+
+type PendingOrder = {
+  id: string;
+  order_number: number;
+  created_at: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+  delivery_type: "pickup" | "boxnow";
+  payment_method: "card" | "cash";
+  boxnow_locker: string | null;
+  total_cents: number;
+  pickup_people: { name: string } | null;
+  profiles: { email: string; full_name: string | null } | null;
+  order_items: { pack_name: string; quantity: number; is_preorder: boolean }[];
+};
 
 // Checked on the server: non-admins get a "not found" page.
 export default async function AdminPage() {
@@ -16,14 +31,15 @@ export default async function AdminPage() {
   if (!user.isAdmin) notFound();
   const { t, locale } = await getT();
 
-  // Admins can read all profiles (Row Level Security allows it).
   const supabase = await createClient();
-  const { data: pending } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, school_class, created_at")
-    .eq("approved", false)
-    .eq("role", "customer")
+  const { data } = await supabase
+    .from("orders")
+    .select(
+      "id, order_number, created_at, customer_name, customer_phone, delivery_type, payment_method, boxnow_locker, total_cents, pickup_people(name), profiles(email, full_name), order_items(pack_name, quantity, is_preorder)",
+    )
+    .eq("status", "awaiting_approval")
     .order("created_at", { ascending: true });
+  const pending = (data ?? []) as unknown as PendingOrder[];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
@@ -32,7 +48,7 @@ export default async function AdminPage() {
       <section className="mt-8" aria-labelledby="pending-title">
         <h2 id="pending-title" className="text-2xl font-black">
           ⏳ {t.admin.pending}
-          {pending && pending.length > 0 && (
+          {pending.length > 0 && (
             <span className="ml-2 rounded-full bg-orange px-2.5 py-0.5 align-middle text-base text-white dark:text-[#1f0f05]">
               {pending.length}
             </span>
@@ -40,33 +56,42 @@ export default async function AdminPage() {
         </h2>
         <p className="mt-1 text-muted">{t.admin.pendingIntro}</p>
 
-        {!pending || pending.length === 0 ? (
+        {pending.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-line bg-surface p-5 text-center font-bold">{t.admin.noPending}</p>
         ) : (
-          <ul className="mt-5 space-y-3">
-            {pending.map((p) => (
-              <li key={p.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
+          <ul className="mt-5 space-y-4">
+            {pending.map((o) => (
+              <li key={o.id} className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-lg font-black">
-                    {p.full_name || "—"}{" "}
-                    <span className="rounded-full bg-yellow-soft px-2 py-0.5 text-sm font-extrabold">
-                      {p.school_class || t.admin.noClass}
-                    </span>
+                    #{o.order_number} · {o.customer_name || o.profiles?.full_name || "—"}
                   </p>
-                  <p className="break-all text-sm text-muted">{p.email}</p>
-                  <p className="text-xs text-muted">
-                    {t.admin.signedUp} {formatDate(p.created_at, locale)}
-                  </p>
+                  <p className="text-lg font-black">{formatPrice(o.total_cents, locale)}</p>
                 </div>
-                <div className="flex shrink-0 gap-2">
-                  <form action={approveUser}>
-                    <input type="hidden" name="user_id" value={p.id} />
-                    <button className="rounded-full bg-green px-5 py-2 font-extrabold text-on-green hover:bg-green-hover">
+                <p className="break-all text-sm text-muted">
+                  {o.profiles?.email}
+                  {o.customer_phone && ` · ${o.customer_phone}`}
+                </p>
+                <p className="mt-2">{o.order_items.map((i) => `${i.quantity} × ${i.pack_name}${i.is_preorder ? " (pre-order)" : ""}`).join(", ")}</p>
+                <p className="mt-1 text-sm">
+                  <b>{t.orders.deliveries[o.delivery_type]}</b>
+                  {o.delivery_type === "pickup" && o.pickup_people && ` · ${o.pickup_people.name}`}
+                  {o.delivery_type === "boxnow" && o.boxnow_locker && ` · ${o.boxnow_locker}`}
+                  {" · "}
+                  {t.orders.methods[o.payment_method]}
+                </p>
+                <p className="text-xs text-muted">
+                  {t.admin.ordered} {formatDate(o.created_at, locale)}
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <form action={approveOrder} className="flex-1 sm:flex-none">
+                    <input type="hidden" name="order_id" value={o.id} />
+                    <button className="w-full rounded-full bg-green px-5 py-2.5 font-extrabold text-on-green hover:bg-green-hover">
                       ✓ {t.admin.approve}
                     </button>
                   </form>
-                  <form action={rejectUser}>
-                    <input type="hidden" name="user_id" value={p.id} />
+                  <form action={rejectOrder}>
+                    <input type="hidden" name="order_id" value={o.id} />
                     <RejectButton label={t.admin.reject} confirmText={t.admin.rejectConfirm} />
                   </form>
                 </div>

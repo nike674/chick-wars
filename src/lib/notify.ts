@@ -83,12 +83,11 @@ export function buildMessage(kind: NotifyKind, o: OrderInfo, locale: "en" | "bg"
   const pay = o.payment_method === "cash" ? (bg ? "в брой" : "cash") : bg ? "карта" : "card";
 
   if (kind === "new") {
-    const waiting = o.payment_method === "card" ? (bg ? " · очаква плащане" : " · awaiting payment") : "";
     return {
-      title: bg ? `🐣 Нова поръчка #${o.order_number}` : `🐣 New order #${o.order_number}`,
+      title: bg ? `🐣 Нова поръчка #${o.order_number} – одобри?` : `🐣 New order #${o.order_number} – approve?`,
       body: bg
-        ? `${who} поръча ${packs(count, locale)} · ${total} · ${delivery} (${pay})${waiting}`
-        : `${who} ordered ${packs(count, locale)} · ${total} · ${delivery} (${pay})${waiting}`,
+        ? `${who} поръча ${packs(count, locale)} · ${total} · ${delivery} (${pay}). Натиснете, за да одобрите или откажете.`
+        : `${who} ordered ${packs(count, locale)} · ${total} · ${delivery} (${pay}). Tap to approve or reject.`,
     };
   }
   if (kind === "paid") {
@@ -185,34 +184,6 @@ export async function notifyAdmins(kind: NotifyKind, orderId: string) {
     console.log(`notifyAdmins(${kind}, #${o.order_number}):`, JSON.stringify(report));
   } catch (e) {
     console.error("notifyAdmins failed:", e);
-  }
-}
-
-/** Tell admins a new account is waiting for approval. Never throws. */
-export async function notifyAdminsSignup(userId: string) {
-  if (!hasAdminKey) return;
-  try {
-    const admin = createAdminClient();
-    const { data: p } = await admin.from("profiles").select("email, full_name, school_class").eq("id", userId).maybeSingle();
-    if (!p) return;
-    const { data: subs } = await admin
-      .from("push_subscriptions")
-      .select("id, endpoint, p256dh, auth, locale, profiles!inner(role)")
-      .in("profiles.role", ["admin", "owner"]);
-    const who = p.full_name || p.email;
-    const cls = p.school_class ? ` (${p.school_class})` : "";
-    const report = await sendTo((subs ?? []) as unknown as Sub[], (locale) => ({
-      title: locale === "bg" ? "👋 Нова регистрация" : "👋 New sign-up",
-      body:
-        locale === "bg"
-          ? `${who}${cls} чака одобрение. Одобрете само ако го/я познавате.`
-          : `${who}${cls} is waiting for approval. Only approve if you know them.`,
-      url: "/admin",
-      tag: `signup-${userId}`,
-    }));
-    console.log("notifyAdminsSignup:", JSON.stringify(report));
-  } catch (e) {
-    console.error("notifyAdminsSignup failed:", e);
   }
 }
 

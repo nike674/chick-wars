@@ -3,7 +3,6 @@
 import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { notifyAdmins } from "@/lib/notify";
-import { cancelUnpaidOrder, createCheckoutSession } from "@/lib/payments";
 import { hasStripe } from "@/lib/stripe";
 import { hasAdminKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -28,7 +27,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "login" };
-  if (!user.approved) return { ok: false, error: "approval" };
 
   // --- Check the form (the database checks again) ---
   const deliveryType = input.deliveryType === "boxnow" ? "boxnow" : "pickup";
@@ -75,7 +73,6 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
     if (msg.includes("choose who")) return { ok: false, error: "person" };
     if (msg.includes("paid by card")) return { ok: false, error: "boxnowCard" };
     if (msg.includes("logged in")) return { ok: false, error: "login" };
-    if (msg.includes("waiting for approval")) return { ok: false, error: "approval" };
     console.error("place_order failed:", msg);
     return { ok: false, error: "generic" };
   }
@@ -83,20 +80,9 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   // Remember name and phone for next time (ignore failures).
   await supabase.from("profiles").update({ full_name: name, phone }).eq("id", user.id);
 
+  // Every order waits for an admin to approve it. Card orders are paid
+  // after approval, with the "Pay now" button on the order page.
   const orderId = (order as { id: string }).id;
-  if (paymentMethod === "cash") {
-    after(() => notifyAdmins("new", orderId)); // runs after the customer gets their answer
-    return { ok: true, redirectTo: `/orders/${orderId}?placed=1` };
-  }
-
-  // --- Card: send the customer to Stripe ---
-  try {
-    const url = await createCheckoutSession(orderId, user.email, input.locale);
-    after(() => notifyAdmins("new", orderId));
-    return { ok: true, redirectTo: url };
-  } catch (e) {
-    console.error("Stripe checkout failed:", e);
-    await cancelUnpaidOrder(orderId); // give the packs back
-    return { ok: false, error: "payment" };
-  }
+  after(() => notifyAdmins("new", orderId)); // runs after the customer gets their answer
+  return { ok: true, redirectTo: `/orders/${orderId}?placed=1` };
 }

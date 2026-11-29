@@ -10,8 +10,6 @@ export type CurrentUser = {
   fullName: string | null;
   role: Role;
   isAdmin: boolean;
-  approved: boolean; // admins are always approved
-  schoolClass: string | null;
   tags: { name: string; color: string }[];
 };
 
@@ -26,7 +24,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("full_name, role, approved, school_class, profile_tags(tags(name, color))")
+    .select("full_name, role, profile_tags(tags(name, color))")
     .eq("id", user.id)
     .maybeSingle();
   if (error) console.error("Could not load profile:", error.message);
@@ -43,8 +41,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     fullName: profile?.full_name ?? null,
     role,
     isAdmin: role === "admin" || role === "owner",
-    approved: role === "admin" || role === "owner" || Boolean(profile?.approved),
-    schoolClass: profile?.school_class ?? null,
     tags,
   };
 });

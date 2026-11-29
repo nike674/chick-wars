@@ -33,7 +33,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   else if (sp.cancel === "failed") banner = { text: t.orders.cancelFailed, tone: "warn" };
   else if (justPaid && order.status === "paid") banner = { text: t.orders.paidThanks, tone: "good" };
   else if (justPaid && awaitingCard) banner = { text: t.orders.confirming, tone: "info" };
-  else if (sp.placed === "1") banner = { text: t.orders.thanks, tone: "good" };
+  else if (sp.placed === "1") banner = { text: t.orders.thanksApproval, tone: "good" };
   else if ((sp.payment === "cancelled" || sp.payment === "error") && awaitingCard) banner = { text: t.orders.payCancelled, tone: "warn" };
 
   const tone = {
@@ -137,8 +137,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
           </form>
         )}
 
-        {/* Customers can cancel while the order is unpaid */}
-        {order.status === "pending_payment" && (
+        {order.status === "awaiting_approval" && (
+          <p className="mt-5 rounded-2xl bg-yellow-soft px-4 py-3 font-bold">⏳ {t.orders.awaitingApprovalNote}</p>
+        )}
+
+        {/* Customers can cancel while the order waits for approval or payment */}
+        {(order.status === "awaiting_approval" || order.status === "pending_payment") && (
           <form action={cancelMyOrder} className="mt-6 border-t border-line pt-6">
             <input type="hidden" name="order_id" value={order.id} />
             <CancelButton label={t.orders.cancel} confirmText={t.orders.cancelConfirm} pendingLabel={t.orders.cancelling} />

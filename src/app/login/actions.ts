@@ -2,8 +2,6 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
-import { notifyAdminsSignup } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/supabase/env";
 
@@ -46,7 +44,6 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("full_name") ?? "").trim().slice(0, 100);
-  const schoolClass = String(formData.get("school_class") ?? "").trim().slice(0, 50);
   if (password.length < 8) return { error: "weak" };
 
   const h = await headers();
@@ -58,15 +55,10 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
     password,
     options: {
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext(formData.get("next")))}`,
-      data: { full_name: fullName, school_class: schoolClass },
+      data: { full_name: fullName },
     },
   });
   if (error) return { error: errorKey(error) };
-  // A brand-new account (not a repeat sign-up): tell the admins someone is waiting.
-  if (data.user && (data.user.identities?.length ?? 0) > 0) {
-    const id = data.user.id;
-    after(() => notifyAdminsSignup(id));
-  }
 
   // If email confirmation is switched off, the user is logged in straight away.
   if (data.session) redirect(safeNext(formData.get("next")));
