@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { approveOrder, rejectOrder } from "./actions";
-import RejectButton from "./RejectButton";
+import SubmitButton from "./SubmitButton";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -98,13 +98,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <div className="mt-4 flex gap-2">
                   <form action={approveOrder} className="flex-1 sm:flex-none">
                     <input type="hidden" name="order_id" value={o.id} />
-                    <button className="w-full rounded-full bg-green px-5 py-2.5 font-extrabold text-on-green hover:bg-green-hover">
-                      ✓ {t.admin.approve}
-                    </button>
+                    <SubmitButton label={`✓ ${t.admin.approve}`} pendingLabel={t.admin.approving} />
                   </form>
                   <form action={rejectOrder}>
                     <input type="hidden" name="order_id" value={o.id} />
-                    <RejectButton label={t.admin.reject} confirmText={t.admin.rejectConfirm} />
+                    <SubmitButton
+                      label={t.admin.reject}
+                      pendingLabel={t.admin.rejecting}
+                      confirmText={t.admin.rejectConfirm}
+                      variant="danger"
+                    />
                   </form>
                 </div>
               </li>

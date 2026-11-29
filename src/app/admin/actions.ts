@@ -24,6 +24,11 @@ async function setStatus(formData: FormData, status: string, ok: string, note?: 
     p_expected: "awaiting_approval",
     p_note: note ?? null,
   });
+  // Pressed twice? If it's already in the wanted status, that's a success.
+  if (error && error.message.includes(`already "${status}"`)) {
+    revalidatePath("/admin");
+    redirect(`/admin?ok=${ok}`);
+  }
   if (error) {
     console.error("admin_set_order_status:", error.message);
     const msg = error.message.includes("Could not find the function")
