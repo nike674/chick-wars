@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { addPackImage, deletePackImage, makeMainImage } from "./actions";
 import CameraModal from "./CameraModal";
@@ -103,12 +103,6 @@ export default function ImageManager({
     next(files, files.length);
   }
 
-  const cameraFailed = useCallback(() => {
-    // No live camera (old phone, or permission refused) → use the phone's camera app.
-    setCamera(false);
-    cameraFileRef.current?.click();
-  }, []);
-
   return (
     <section className="mt-6" aria-labelledby="images-title">
       <h2 id="images-title" className="text-2xl font-black">
@@ -122,8 +116,7 @@ export default function ImageManager({
           disabled={Boolean(busy)}
           onClick={() => {
             setError(null);
-            if (typeof navigator.mediaDevices?.getUserMedia === "function") setCamera(true);
-            else cameraFileRef.current?.click();
+            setCamera(true);
           }}
           className="flex-1 rounded-full bg-green px-5 py-3 font-extrabold text-on-green hover:bg-green-hover disabled:opacity-60 sm:flex-none"
         >
@@ -193,7 +186,7 @@ export default function ImageManager({
         <CameraModal
           labels={labels}
           onClose={() => setCamera(false)}
-          onFail={cameraFailed}
+          onFallback={() => cameraFileRef.current?.click()}
           onPhoto={(photo) => {
             setCamera(false);
             setTotal(1);

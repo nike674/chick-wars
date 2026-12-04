@@ -13,9 +13,23 @@ const nunito = Nunito({
   display: "swap",
 });
 
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "https://chick-wars.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Chick Wars", template: "%s · Chick Wars" },
   description: "Order Chick Wars card packs. A new limited collection every month.",
+  // The preview picture shown when the link is shared (Viber, WhatsApp, Messenger…).
+  // The picture itself is src/app/opengraph-image.png.
+  openGraph: {
+    type: "website",
+    siteName: "Chick Wars",
+    title: "Chick Wars",
+    description: "Order Chick Wars card packs. A new limited collection every month.",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

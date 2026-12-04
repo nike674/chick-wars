@@ -376,6 +376,11 @@ const en = {
       findAgain: "Find pack",
       wholePhoto: "Whole photo",
       usePhoto: "Save picture",
+      camBlocked: "The camera is blocked for this site. To allow it: on a PC click the 🔒 or camera icon left of the web address → Camera → Allow, then reload. On a phone: Settings → your browser (Chrome/Safari) → Camera → Allow. Or use the button below.",
+      camNone: "No camera was found on this device. Use the button below to choose a photo instead.",
+      camBusy: "The camera is being used by another app (Zoom, Teams, camera app…). Close it and try again, or use the button below.",
+      camFailed: "The camera couldn't be opened. Use the button below instead.",
+      camApp: "Use camera app / choose a photo",
     } as Record<string, string>,
     settings: {
       title: "Shop settings",
@@ -871,6 +876,11 @@ const bg: Dict = {
       findAgain: "Намери пакета",
       wholePhoto: "Цялата снимка",
       usePhoto: "Запази снимката",
+      camBlocked: "Камерата е блокирана за този сайт. За да я разрешите: на компютър натиснете 🔒 или иконката на камера вляво от адреса → Камера → Разреши и презаредете. На телефон: Настройки → браузъра (Chrome/Safari) → Камера → Разреши. Или използвайте бутона по-долу.",
+      camNone: "На това устройство няма камера. Използвайте бутона по-долу, за да изберете снимка.",
+      camBusy: "Камерата се използва от друго приложение (Zoom, Teams, камерата…). Затворете го и опитайте пак или използвайте бутона по-долу.",
+      camFailed: "Камерата не можа да се отвори. Използвайте бутона по-долу.",
+      camApp: "Камера на телефона / избери снимка",
     } as Record<string, string>,
     settings: {
       title: "Настройки на магазина",

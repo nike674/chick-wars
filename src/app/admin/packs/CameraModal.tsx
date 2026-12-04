@@ -4,28 +4,31 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Live camera view (phone back camera or PC webcam) with a frame to aim at.
- * Gives back the photo as a canvas. If the camera can't be opened, onFail()
- * is called so the page can fall back to the phone's normal camera app.
+ * Gives back the photo as a canvas. If the camera can't be opened, it explains
+ * why and offers a button for the phone's normal camera app / choosing a photo.
+ * (That button must be pressed by the person – browsers block opening it by itself.)
  */
 export default function CameraModal({
   labels,
   onPhoto,
   onClose,
-  onFail,
+  onFallback,
 }: {
   labels: Record<string, string>;
   onPhoto: (photo: HTMLCanvasElement) => void;
   onClose: () => void;
-  onFail: () => void;
+  onFallback: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        if (typeof navigator.mediaDevices?.getUserMedia !== "function") throw new Error("unsupported");
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
           audio: false,
@@ -36,15 +39,50 @@ export default function CameraModal({
         video.srcObject = stream;
         await video.play();
         setReady(true);
-      } catch {
-        if (!cancelled) onFail();
+      } catch (e) {
+        if (cancelled) return;
+        const name = e instanceof Error ? e.name : "";
+        setProblem(
+          name === "NotAllowedError" || name === "SecurityError"
+            ? labels.camBlocked
+            : name === "NotFoundError" || name === "OverconstrainedError"
+              ? labels.camNone
+              : name === "NotReadableError" || name === "AbortError"
+                ? labels.camBusy
+                : labels.camFailed,
+        );
       }
     })();
     return () => {
       cancelled = true;
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, [onFail]);
+  }, [labels]);
+
+  if (problem)
+    return (
+      <div role="dialog" aria-modal="true" aria-label={labels.scan} className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4">
+        <div className="w-full max-w-md rounded-3xl bg-surface p-6 text-text">
+          <p className="text-4xl" aria-hidden>📷</p>
+          <p className="mt-2 font-bold">{problem}</p>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onFallback(); // runs inside the tap, so the browser allows it
+                onClose();
+              }}
+              className="rounded-full bg-green px-5 py-3 font-extrabold text-on-green hover:bg-green-hover"
+            >
+              📷 {labels.camApp}
+            </button>
+            <button type="button" onClick={onClose} className="rounded-full border border-line px-5 py-3 font-bold hover:bg-surface-2">
+              {labels.cancel}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
 
   function take() {
     const video = videoRef.current;
