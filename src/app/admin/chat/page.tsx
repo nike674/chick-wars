@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../guard";
 import Link from "next/link";
 import { resolveReport, setChatBlocked } from "./actions";
 import Flash from "../Flash";
@@ -19,6 +20,8 @@ type Report = {
 };
 
 export default async function AdminChatPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin/chat");
   const sp = await searchParams;
   const { t, locale } = await getT();
   const a = t.admin.chat;

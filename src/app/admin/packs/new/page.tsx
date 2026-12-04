@@ -1,8 +1,11 @@
+import { requireAdminPage } from "../../guard";
 import Link from "next/link";
 import PackForm from "../PackForm";
 import { getT } from "@/i18n/server";
 
 export default async function NewPackPage() {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin/packs/new");
   const { t } = await getT();
   const a = t.admin.packs;
   const nextMonth = new Date();

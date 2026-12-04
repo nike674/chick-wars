@@ -1,3 +1,4 @@
+import { requireAdminPage } from "./guard";
 import { approveOrder, rejectOrder } from "./actions";
 import Flash from "./Flash";
 import SubmitButton from "./SubmitButton";
@@ -22,6 +23,8 @@ type PendingOrder = {
 
 // The admin check happens in layout.tsx (and in every action).
 export default async function AdminApprovePage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin");
   const sp = await searchParams;
   const { t, locale } = await getT();
 

@@ -5,7 +5,7 @@ import ImageManager from "../ImageManager";
 import PackForm from "../PackForm";
 import Flash from "../../Flash";
 import SubmitButton from "../../SubmitButton";
-import { UUID } from "../../guard";
+import { UUID, requireAdminPage } from "../../guard";
 import { getT } from "@/i18n/server";
 import { packImageUrl } from "@/lib/packs";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +17,8 @@ export default async function EditPackPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin/packs");
   const { id } = await params;
   const sp = await searchParams;
   if (!UUID.test(id)) notFound();

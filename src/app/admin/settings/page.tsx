@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../guard";
 import { addPickupPerson, deletePickupPerson, saveSettings, updatePickupPerson } from "./actions";
 import Flash from "../Flash";
 import SubmitButton from "../SubmitButton";
@@ -5,6 +6,8 @@ import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AdminSettingsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin/settings");
   const sp = await searchParams;
   const { t } = await getT();
   const a = t.admin.settings;

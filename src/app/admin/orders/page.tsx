@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../guard";
 import { changeOrderStatus } from "../actions";
 import Flash from "../Flash";
 import SubmitButton from "../SubmitButton";
@@ -33,6 +34,8 @@ const LIMIT = 200;
 type SP = { status?: string; delivery?: string; pickup?: string; ok?: string; error?: string };
 
 export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<SP> }) {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin/orders");
   const sp = await searchParams;
   const { t, locale } = await getT();
   const a = t.admin.orders;

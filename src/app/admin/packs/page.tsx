@@ -1,3 +1,4 @@
+import { requireAdminPage } from "../guard";
 import Link from "next/link";
 import Flash from "../Flash";
 import PackImage from "@/components/PackImage";
@@ -7,6 +8,8 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { getPacks } from "@/lib/packs";
 
 export default async function AdminPacksPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  // Check FIRST, on every admin page (a check only in layout.tsx is not enough).
+  await requireAdminPage("/admin/packs");
   const sp = await searchParams;
   const { t, locale } = await getT();
   const a = t.admin.packs;
