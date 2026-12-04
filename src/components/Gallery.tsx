@@ -39,7 +39,7 @@ export default function Gallery({
           fill
           sizes="(max-width: 768px) 100vw, 448px"
           priority
-          className="object-cover"
+          className="object-contain"
         />
         {images.length > 1 && (
           <>

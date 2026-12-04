@@ -18,8 +18,8 @@ export default function PackImage({
   const src = pack.images[0];
   if (!src) return <PackArt name={pack.name[locale]} color={pack.color} className="w-full" />;
   return (
-    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl">
-      <Image src={src} alt={pack.name[locale]} fill sizes={sizes} priority={priority} className="object-cover" />
+    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-2">
+      <Image src={src} alt={pack.name[locale]} fill sizes={sizes} priority={priority} className="object-contain" />
     </div>
   );
 }

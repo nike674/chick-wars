@@ -51,6 +51,9 @@ export default async function EditPackPage({
         {a.editTitle}: {locale === "bg" ? p.name_bg : p.name_en}
       </h2>
 
+      <ImageManager packId={p.id} images={images} labels={a} />
+
+      <h2 className="mt-10 text-2xl font-black">📝 {a.details}</h2>
       <PackForm
         values={{
           id: p.id,
@@ -72,8 +75,6 @@ export default async function EditPackPage({
         statusLabels={t.status}
         errors={t.admin.err}
       />
-
-      <ImageManager packId={p.id} images={images} labels={a} />
 
       <section className="mt-12 rounded-2xl border border-danger/40 p-4 sm:p-5">
         <h2 className="text-xl font-black text-danger">{a.delete}</h2>
