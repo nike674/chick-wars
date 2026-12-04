@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
 import { approveOrder, rejectOrder } from "./actions";
+import Flash from "./Flash";
 import SubmitButton from "./SubmitButton";
 import { getT } from "@/i18n/server";
-import { getCurrentUser } from "@/lib/auth";
 import { formatDate, formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-
-export const metadata: Metadata = { title: "Admin" };
 
 type PendingOrder = {
   id: string;
@@ -24,12 +20,9 @@ type PendingOrder = {
   order_items: { pack_name: string; quantity: number; is_preorder: boolean }[];
 };
 
-// Checked on the server: non-admins get a "not found" page.
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+// The admin check happens in layout.tsx (and in every action).
+export default async function AdminApprovePage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const sp = await searchParams;
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/admin");
-  if (!user.isAdmin) notFound();
   const { t, locale } = await getT();
 
   const supabase = await createClient();
@@ -43,28 +36,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const pending = (data ?? []) as unknown as PendingOrder[];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
-      <h1 className="text-3xl font-black sm:text-4xl">{t.admin.title}</h1>
-
-      {sp.error && (
-        <p role="alert" className="mt-4 break-words rounded-2xl border border-danger/40 bg-danger/10 px-5 py-4 font-bold text-danger">
-          ⚠️ {sp.error}
-        </p>
-      )}
-      {sp.ok && !sp.error && (
-        <p role="status" className="mt-4 rounded-2xl border border-green/40 bg-green/10 px-5 py-4 font-bold text-green-text">
-          ✓ {sp.ok === "approved" ? t.admin.approvedMsg : t.admin.rejectedMsg}
-        </p>
-      )}
+    <div className="max-w-3xl">
+      <Flash ok={sp.ok} error={sp.error} messages={t.admin.msg} errors={t.admin.err} />
 
       <section className="mt-8" aria-labelledby="pending-title">
         <h2 id="pending-title" className="text-2xl font-black">
-          ⏳ {t.admin.pending}
-          {pending.length > 0 && (
-            <span className="ml-2 rounded-full bg-orange px-2.5 py-0.5 align-middle text-base text-white dark:text-[#1f0f05]">
-              {pending.length}
-            </span>
-          )}
+          {t.admin.pending}
         </h2>
         <p className="mt-1 text-muted">{t.admin.pendingIntro}</p>
 
@@ -84,7 +61,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   {o.profiles?.email}
                   {o.customer_phone && ` · ${o.customer_phone}`}
                 </p>
-                <p className="mt-2">{o.order_items.map((i) => `${i.quantity} × ${i.pack_name}${i.is_preorder ? " (pre-order)" : ""}`).join(", ")}</p>
+                <p className="mt-2">
+                  {o.order_items
+                    .map((i) => `${i.quantity} × ${i.pack_name}${i.is_preorder ? ` (${t.orders.preorder})` : ""}`)
+                    .join(", ")}
+                </p>
                 <p className="mt-1 text-sm">
                   <b>{t.orders.deliveries[o.delivery_type]}</b>
                   {o.delivery_type === "pickup" && o.pickup_people && ` · ${o.pickup_people.name}`}
@@ -115,8 +96,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </ul>
         )}
       </section>
-
-      <p className="mt-12 rounded-2xl border border-dashed border-line p-5 text-center text-muted">{t.admin.comingSoon}</p>
     </div>
   );
 }

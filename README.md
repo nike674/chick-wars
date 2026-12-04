@@ -41,7 +41,7 @@ Secret keys go in a file called `.env.local` (copy `.env.example` and fill it in
 - [x] Phase 2 – Supabase: accounts, database, pack images, Owner account
 - [x] Phase 3 – Shop, pack pages, cart, stock limits, pre-orders
 - [x] Phase 4 – Checkout: pickup / Box Now, cash / card (Stripe test mode)
-- [ ] Phase 5 – Admin panel
+- [x] Phase 5 – Admin panel (run supabase/08-admin-panel.sql)
 - [ ] Phase 6 – GitHub, Vercel, domain
 
 ## How stock works
