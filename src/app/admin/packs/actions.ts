@@ -101,7 +101,8 @@ export async function deletePack(formData: FormData) {
   const { data, error } = await supabase.from("packs").delete().eq("id", id).select("id");
   if (error) {
     console.error("deletePack:", error.message);
-    backWith(back, "error", error.code === "23503" ? "packHasOrders" : error.message);
+    const hasOrders = error.code === "23503" || error.message.includes("active orders");
+    backWith(back, "error", hasOrders ? "packHasOrders" : error.message);
   }
   if (!data?.length) backWith("/admin/packs", "error", "notFound");
 
