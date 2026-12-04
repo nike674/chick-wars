@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL, hasSupabase } from "./env";
 
 // Pages that need you to be logged in.
-const PROTECTED = ["/account", "/orders", "/admin", "/checkout"];
+const PROTECTED = ["/account", "/orders", "/admin", "/checkout", "/trade", "/messages"];
 
 /** Keeps the login session fresh and sends logged-out visitors to /login. */
 export async function updateSession(request: NextRequest) {

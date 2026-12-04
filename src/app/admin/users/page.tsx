@@ -1,4 +1,5 @@
 import { addTagToUser, createTag, deleteTag, removeTagFromUser, setRole } from "./actions";
+import { setChatBlocked } from "../chat/actions";
 import Flash from "../Flash";
 import SubmitButton from "../SubmitButton";
 import { requireAdminPage } from "../guard";
@@ -41,10 +42,12 @@ export default async function AdminUsersPage({
     .order("created_at", { ascending: true })
     .limit(300);
   if (q) query = query.or(`email.ilike.%${q}%,full_name.ilike.%${q}%`);
-  const [{ data, error }, { data: tagRows }] = await Promise.all([
+  const [{ data, error }, { data: tagRows }, { data: banRows }] = await Promise.all([
     query,
     supabase.from("tags").select("id, name, color").order("name"),
+    supabase.from("chat_bans").select("profile_id"),
   ]);
+  const blocked = new Set((banRows ?? []).map((b) => b.profile_id as string));
   if (error) console.error("Admin users:", error.message);
   const users = (data ?? []) as unknown as Profile[];
   const tags = (tagRows ?? []) as Tag[];
@@ -79,6 +82,9 @@ export default async function AdminUsersPage({
                       <p className="text-lg font-black">{u.full_name || "—"}</p>
                       {isMe && <span className="text-sm font-bold text-muted">({a.you})</span>}
                       <RoleBadge role={u.role} label={t.account.roles[u.role]} />
+                      {blocked.has(u.id) && (
+                        <span className="rounded-full bg-danger/15 px-2.5 py-0.5 text-xs font-extrabold text-danger">⛔ {a.chatBlocked}</span>
+                      )}
                     </div>
                     <p className="break-all text-sm text-muted">
                       {u.email}
@@ -127,8 +133,8 @@ export default async function AdminUsersPage({
                       )}
                     </div>
 
-                    {/* Admin rights */}
-                    <div className="mt-3">
+                    {/* Admin rights + chat block */}
+                    <div className="mt-3 flex flex-wrap gap-2">
                       {u.role === "owner" ? (
                         <p className="text-sm font-bold text-muted">🔒 {a.ownerProtected}</p>
                       ) : isMe ? null : (
@@ -144,6 +150,21 @@ export default async function AdminUsersPage({
                               u.full_name || u.email,
                             )}
                             variant={u.role === "admin" ? "danger" : "secondary"}
+                            small
+                            full={false}
+                          />
+                        </form>
+                      )}
+                      {u.role !== "owner" && !isMe && (
+                        <form action={setChatBlocked}>
+                          <input type="hidden" name="profile_id" value={u.id} />
+                          <input type="hidden" name="back" value={back} />
+                          <input type="hidden" name="block" value={blocked.has(u.id) ? "0" : "1"} />
+                          <SubmitButton
+                            label={blocked.has(u.id) ? a.unblockChat : `⛔ ${a.blockChat}`}
+                            pendingLabel="…"
+                            confirmText={blocked.has(u.id) ? undefined : t.admin.chat.blockConfirm}
+                            variant={blocked.has(u.id) ? "secondary" : "danger"}
                             small
                             full={false}
                           />

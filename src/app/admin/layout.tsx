@@ -12,10 +12,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { t } = await getT();
 
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("orders")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "awaiting_approval");
+  const [{ count }, { count: reports }] = await Promise.all([
+    supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "awaiting_approval"),
+    supabase.from("chat_reports").select("id", { count: "exact", head: true }).eq("resolved", false),
+  ]);
 
   const tabs = [
     { href: "/admin", label: `⏳ ${t.admin.tabs.approve}`, count: count ?? 0 },
@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/packs", label: `🃏 ${t.admin.tabs.packs}` },
     { href: "/admin/settings", label: `⚙️ ${t.admin.tabs.settings}` },
     { href: "/admin/users", label: `👥 ${t.admin.tabs.users}` },
+    { href: "/admin/chat", label: `🚩 ${t.admin.tabs.chat}`, count: reports ?? 0 },
   ];
 
   return (

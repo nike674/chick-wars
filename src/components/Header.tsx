@@ -7,14 +7,17 @@ import NavLinks from "./NavLinks";
 import CartButton from "./cart/CartButton";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
+import { getUnreadChats } from "@/lib/chat";
 
 export default async function Header() {
   const { t, locale } = await getT();
   const user = await getCurrentUser();
+  const unread = user ? await getUnreadChats() : 0;
   const items = [
     { href: "/", label: t.nav.home },
     { href: "/shop", label: t.nav.shop },
     { href: "/orders", label: t.nav.orders },
+    ...(user ? [{ href: "/trade", label: unread > 0 ? `${t.nav.trade} (${unread})` : t.nav.trade }] : []),
     ...(user?.isAdmin ? [{ href: "/admin", label: t.nav.admin }] : []),
   ];
   const accountLink = user

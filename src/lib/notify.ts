@@ -198,3 +198,28 @@ export async function notifyUserTest(userId: string): Promise<SendReport> {
     tag: "test",
   }));
 }
+
+/** A simple message to every admin and the Owner (e.g. a chat report). Never throws. */
+export async function notifyAdminsText(
+  title: { en: string; bg: string },
+  body: { en: string; bg: string },
+  url: string,
+) {
+  if (!hasAdminKey) return;
+  try {
+    const admin = createAdminClient();
+    const { data: subs, error } = await admin
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth, locale, profiles!inner(role)")
+      .in("profiles.role", ["admin", "owner"]);
+    if (error) throw new Error(error.message);
+    const report = await sendTo((subs ?? []) as unknown as Sub[], (locale) => ({
+      title: title[locale],
+      body: body[locale],
+      url,
+    }));
+    console.log("notifyAdminsText:", JSON.stringify(report));
+  } catch (e) {
+    console.error("notifyAdminsText failed:", e);
+  }
+}
